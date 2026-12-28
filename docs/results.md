@@ -6,7 +6,7 @@ As of 2026-12-28. Testing continues, and unfinished parts are marked as such.
 
 | Model | File size | Fix (good tries of 4) | Drive catalog /51 | Photo sorter /76 | Coder /14 |
 |---|---|---|---|---|---|
-| Ornith-1.5-122B | 75 GB | 2 | 47, 49 | 0, 0, then 43 with a bigger limit | not run yet |
+| Ornith-1.5-122B | 75 GB | 2 | 47, 49 | 0, 0, then 43 and 16 with a bigger limit | not run yet |
 | Qwen3.5-122B | 72 GB | 3 | 47, 45 | not run | 14, all first try |
 | Qwen3.6-35B | 22 GB | 3 | 46, 45 | not run | not run |
 
@@ -18,13 +18,15 @@ Qwen3.5-122B was the proof of concept for the split. Its remaining parts were sk
 
 **Fix.** Two of the four tries used all 20,000 tokens on thinking and never produced code.
 
-**Photo sorter.** Both normal attempts scored 0 because the model spent its 16,000 tokens on planning and wrote no files. With 40,000 it finished in 7.6 hours and scored 43:
+**Photo sorter.** Both normal attempts scored 0 because the model spent its 16,000 tokens on planning and wrote no files. With 40,000 the first attempt finished in 7.6 hours and scored 43:
 
 - **One line caused about half the misses.** Photos went into `2024/06` where the description says `2024/2024-06`. A copy with only that line corrected scores 60. The official score stays 43.
 - **Undo doesn't survive a crash.** The list of moved files is written only at the end. In a trial with 4,000 files, killed after 514 had moved, no file was lost, but those 514 could not be put back with undo.
 - **Its own 87 tests all pass** and catch neither problem.
 
-A second attempt with the bigger limit is running.
+The second attempt with the bigger limit scored 16 and was cut off after 2.5 hours. One answer used 39,348 tokens, which stayed in the conversation. Nine files later the 64k conversation was full, before it had written any tests or finished fixing the code: sorting into a new library crashes, and so do undo and check. It repeated the wrong folder name from the first attempt.
+
+Part of that is the test setup. An answer limit of 40,000 leaves little room in a 64k conversation. The score stands, and the limit is under review.
 
 ## Speed
 

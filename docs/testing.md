@@ -19,7 +19,7 @@ The photo sorter is the hardest part. It has to survive being killed at any mome
 
 ## Rules
 
-1. **Same tasks and limits for everyone.** Thinking is on, with a 64k conversation.
+1. **Same tasks and limits for everyone.** Thinking is on, with a 64k conversation. A sorter build is stopped after 8 hours, and whatever exists by then is graded.
 2. **The checks stay hidden.** The model sees only the description, or in the fix part a bug report and the code. The checks aren't published here either, so they stay useful.
 3. **The checks are tested too.** An example solution passes all 76 sorter checks, and versions with planted mistakes are used to see whether the checks notice.
 4. **Builds run twice.** One good result can be luck.
@@ -31,5 +31,6 @@ The photo sorter is the hardest part. It has to survive being killed at any mome
 
 - Two builds per model is a small sample.
 - The checks were written with AI help, and the two projects are one kind of work: command-line tools in Python.
-- Speed differs between the two layouts, so times are only comparable within one layout. Scores are not timed.
+- Speed differs between the two layouts, so times are only comparable within one layout. Because of the 8-hour stop, a slow layout could also cost points. Long builds therefore run on the full card.
+- The bigger answer limit (40,000 tokens) can fill most of the 64k conversation. This cut one build short.
 - The 35B baseline was built on a different runner (Ollama, server only) than the 122B models.

@@ -38,7 +38,7 @@ Details: [docs/design.md](docs/design.md)
 
 | Model | Build a drive catalog (of 51) | Build a photo sorter (of 76) |
 |---|---|---|
-| Ornith-1.5-122B | 47, **49** | 0, 0 at the normal limit; 43 with a bigger limit (second try running) |
+| Ornith-1.5-122B | 47, **49** | 0, 0 at the normal limit; 43, 16 with a bigger limit |
 | Qwen3.5-122B (proof of concept) | 47, 45 | not run |
 | Qwen3.6-35B (small baseline) | 46, 45 | not run |
 
@@ -53,7 +53,7 @@ Full numbers and what went wrong: [docs/results.md](docs/results.md)
 - **Where the pieces go matters more than how many fit.** On a 35B model, putting experts on the server and everything else on the card wrote 25 tokens per second. Splitting the same model by whole layers gave 20, and the server alone 16.
 - **A model's own tests prove little.** One program passed all 87 of the tests its model wrote and still failed 33 of 76 hidden checks.
 - **Test the bad moments.** That same program lost no files when it was killed halfway, but could no longer undo what it had already moved.
-- **Limits can look like stupidity.** A score of 0 turned out to mean the model ran out of room while planning.
+- **Limits can look like stupidity.** A score of 0 turned out to mean the model ran out of room while planning. Raising one limit then ran into the next one: a single 39,000-token answer filled most of the 64k conversation.
 - **Test setups have bugs too.** An early script recorded zeros for a model that had already been shut down. It now asks the model if it is alive before and after every part.
 
 ## Roadmap
