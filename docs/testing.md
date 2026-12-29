@@ -17,13 +17,24 @@ Public benchmark scores come from the model makers and run on hardware nothing l
 
 The photo sorter is the hardest part. It has to survive being killed at any moment, work across two drives, never overwrite a file, handle odd file names, and be able to take everything back.
 
+## Order
+
+The full set takes about 8 hours per 122B model on this hardware, so the order changed on 2026-12-28:
+
+1. **Quick round** for every model: coder, polyglot, honesty. To go on, a model needs 13 of 14, 7 of 8 and 8 of 10. If fewer than two big ones manage that, the best two go on.
+2. **Fix and the drive catalog** for the best three large models and the better 35B.
+3. **Photo sorter** for the best two large models and the better 35B, one build each, with a 128k conversation and 40,000 tokens per answer for all of them.
+4. **Checker, guard and confirm** for the winners only.
+
+A large model is only worth keeping if it beats the best 35B by more than 3 points on the catalog, or by at least 10 on the sorter. These bars were set before the round started.
+
 ## Rules
 
-1. **Same tasks and limits for everyone.** Thinking is on, with a 64k conversation. A sorter build is stopped after 8 hours, and whatever exists by then is graded.
+1. **Same tasks and limits for everyone.** Thinking is on, with a 64k conversation (128k in the last sorter round). A sorter build is stopped after 8 hours, and whatever exists by then is graded.
 2. **The checks stay hidden.** The model sees only the description, or in the fix part a bug report and the code. The checks aren't published here either, so they stay useful.
 3. **The checks are tested too.** An example solution passes all 76 sorter checks, and versions with planted mistakes are used to see whether the checks notice.
 4. **Builds run twice.** One good result can be luck.
-5. **Failures count.** If a model runs out of room, the score stands. It then gets one rerun with 40,000 tokens per answer, and both results are reported.
+5. **Failures count, crashes don't.** If the model server itself breaks, the part is thrown away and run again. If a model runs out of room, the score stands. It then gets one rerun with 40,000 tokens per answer, and both results are reported.
 6. **The model's word is not evidence.** "All tests pass" is checked by running them, and important claims are tried by hand.
 7. **Differences under about 3 points are treated as a tie.**
 
