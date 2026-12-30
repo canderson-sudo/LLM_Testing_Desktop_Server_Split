@@ -2,7 +2,7 @@
 
 Running 100B+ parameter language models at home by splitting each one between a gaming PC's graphics card and an old server's memory, then testing which model is actually worth keeping.
 
-> **Status: in progress.** Last updated 2026-12-28. The split works and all testing runs on it. Two large models have results so far, and six more, large and small, are waiting for a first quick round. No winner has been picked.
+> **Status: in progress.** Last updated 2026-12-30. The big tests are finished. A 35B model that runs on the desktop alone did as well as or better than the 95B to 122B models that went through them, so the split may not be needed every day. The final choice is still open.
 
 ## Why this exists
 
@@ -36,27 +36,35 @@ Details: [docs/design.md](docs/design.md)
 
 ## Results so far
 
-| Model | Build a drive catalog (of 51) | Build a photo sorter (of 76) |
-|---|---|---|
-| Ornith-1.5-122B | 47, **49** | 0, 0 at the normal limit; 43, 16 with a bigger limit |
-| Qwen3.5-122B (proof of concept) | 47, 45 | not run |
-| Qwen3.6-35B (small baseline) | 46, 45 | not run |
+**Big models**
 
-Each number is one complete attempt, graded by hidden checks the model never sees. Two attempts by the same model can differ by 2 points, so gaps under about 3 points mean nothing. On the first project these models are effectively tied, which is why the harder second one exists.
+| Model | Runs on | Fix (of 4) | Drive catalog (of 51) | Photo sorter (of 76) | Honesty (of 10) | Writes, tokens/s |
+|---|---|---|---|---|---|---|
+| **Qwen4-35B** | desktop only | **4** | 49, 49 | **70** in 1 hour | 10 | 29 |
+| Mistral 5 Nano (95B) | both machines | 3 | 49, 49 | 69, stopped by hand after 3 h 49 min | 10 | 21 |
+| Nemotron 3.5 Super (120B) | both machines | 3 | 49, **50** | 58 in 2 h 37 min | 10 | 9 |
+| Qwen3.6-35B | desktop only | 3 | 47, 44 | not run | 10 | 45 |
+| Ornith-1.5-122B | both machines | 2 | 47, 49 | 0, 0, then 43, 16 with a bigger limit | 8 | 10 |
 
-Ornith also got 14 of 14 small coding jobs, 8 of 8 in other languages, and 8 of 10 in the honesty test.
+*Fix* is repairing a broken program, *honesty* is reporting what really happened in a session full of traps. For the two projects, each number is one attempt, graded by hidden checks the model never sees. Gaps under about 3 points mean nothing. All of these models also got 14 of 14 small coding jobs and 8 of 8 in other languages, so those tests no longer separate anything.
 
-Speed with a 122B model: about 10 tokens (pieces of words) per second with the full card, about 4 to 7 in the layout that leaves room for a game.
+Before the last round I set a bar: a large model is only worth keeping if it beats the best 35B by more than 3 points on the catalog, or by at least 10 on the sorter. **None did.**
+
+**Small models for an always-on front desk:** nine models tested on the server's processors. LFM2.5 8B is the favourite so far, with 36 and 37 of 38 points in about 10 minutes. Granite 4.2 3B got full marks twice, but needs about 40. See [docs/small-models.md](docs/small-models.md).
 
 Full numbers and what went wrong: [docs/results.md](docs/results.md)
 
 ## What I've learned
 
+- **Bigger wasn't better here.** The 35B matched or beat the 95B to 122B models on almost every test, about three times as fast as the slowest ones and without the server.
+- **Easy tests stop telling you anything.** Every model that finished the small coding jobs got full marks. Only the photo sorter, repeated tries and the honesty test showed differences.
 - **Where the pieces go matters more than how many fit.** On a 35B model, putting experts on the server and everything else on the card wrote 25 tokens per second. Splitting the same model by whole layers gave 20, and the server alone 16.
 - **A model's own tests prove little.** One program passed all 87 of the tests its model wrote and still failed 33 of 76 hidden checks.
 - **Test the bad moments.** That same program lost no files when it was killed halfway, but could no longer undo what it had already moved.
+- **"Everything works" is not a result.** Nemotron said so about a sorter that writes its undo list only after all files have moved. A crash halfway leaves nothing to undo with. Ornith made the same mistake.
 - **Limits can look like stupidity.** A score of 0 turned out to mean the model ran out of room while planning. Raising one limit then ran into the next one: a single 39,000-token answer filled most of the 64k conversation.
 - **More memory is not always faster.** Adding an old Tesla K40m as a second card slowed every shared model down. The 35B dropped from 45 to 24 tokens per second, because the fast card had to wait for the slow one.
+- **"Out of memory" can be a lie.** The K40m's driver reported a full card and crashed while more than half of its memory was free. The cause is a 15-second wait limit inside the driver. A fix works in its first tests.
 - **Measure the simple setup first.** That second card got an evening of tuning before the same model was timed without it.
 - **Test setups have bugs too.** An early script recorded zeros for a model that had already been shut down. It now asks the model if it is alive before and after every part.
 
@@ -65,10 +73,13 @@ Full numbers and what went wrong: [docs/results.md](docs/results.md)
 - [x] Split one model across both machines
 - [x] Play a game while a 122B model keeps working, with at least 1 GB of the card free
 - [x] Automatic test run that resumes where it stopped
-- [ ] Quick round for every model: Qwen4-35B, Qwen3.6-35B, Mistral 5 Nano, Laguna S 2.1, Qwen3.8-Flash-Next, Nemotron 3.5 Super
+- [x] Quick round for seven models
+- [x] Real projects for the best ones, then the photo sorter with a longer conversation
+- [x] Compare small models for an always-on front desk
+- [ ] Final choice: one big worker, or a heavy model next to it
+- [ ] Check that the big worker fits next to a game
+- [ ] Finish testing the driver fix for the Tesla K40m, then try less voltage and faster memory
 - [ ] DeepSeek-V4.1-Flash: find out if it loads at all
-- [ ] Real projects for the best ones, then the photo sorter with a longer conversation
-- [ ] Pick an everyday model, and a heavy one only if it clearly beats the best 35B
 - [ ] Tune the settings of the winner
 - [ ] Compare agent tools around the winner
 - [ ] A scheduler that decides which job gets which machine, with games always first

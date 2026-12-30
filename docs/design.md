@@ -57,11 +57,19 @@ In the gaming layout the model slows down as the conversation grows. The likely 
 
 Changing the layout means loading the model again. That takes about 12 minutes, because about 70 GB has to cross a 1 Gb network.
 
+### Without the server
+
+The 35B models don't need the split. Attention, the conversation and some of the experts go on the graphics card, and the rest of the experts stay in the desktop's own memory. Qwen4-35B writes about 29 tokens per second that way, and leaves the server free for small models.
+
+### One thing at a time on the server
+
+A large model's experts and a small model in another container share the same processors. With both working, Nemotron fell from about 8 tokens per second to 0.5. Giving the small one a lower priority didn't help, only pausing it did. So either the large model works or the small ones do.
+
 ## Safety
 
 - **The RPC worker has no password.** llama.cpp itself calls this part a proof of concept, fragile and insecure. It only runs during use, and a firewall rule accepts connections from the desktop alone. The rule is created and removed together with the worker.
 - **One user at a time.** Every job takes a lock before touching the hardware.
-- **Games win.** A job won't start while the game is running. In the gaming layout, the model shuts down if the card is nearly full. In the full-card layout it is set to shut down as soon as the game starts. Neither shutdown has been triggered by a real game yet.
+- **Games win.** A job won't start while the game is running. In the gaming layout, the model shuts down if the card is nearly full. In the full-card layout it is set to shut down as soon as the game starts. Neither of those two has been triggered by a real game yet. A job on the second card did stop by itself when a game was started.
 - **Code written by a model runs in a sandbox** with no access to the home folder.
 - **The server's other services keep their share.** The AI container has a fixed memory limit.
 

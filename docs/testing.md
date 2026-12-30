@@ -26,6 +26,8 @@ The full set takes about 8 hours per 122B model on this hardware, so the order c
 3. **Photo sorter** for the best two large models and the better 35B, one build each, with a 128k conversation and 40,000 tokens per answer for all of them.
 4. **Checker, guard and confirm** for the winners only.
 
+Steps 1 to 3 are done. Three large models went through step 2, plus both 35Bs because they tied. In step 3 Mistral and Nemotron were as good as each other, so both got a sorter.
+
 A large model is only worth keeping if it beats the best 35B by more than 3 points on the catalog, or by at least 10 on the sorter. These bars were set before the round started.
 
 ## Rules
@@ -40,8 +42,10 @@ A large model is only worth keeping if it beats the best 35B by more than 3 poin
 
 ## Known weak spots
 
-- Two builds per model is a small sample.
+- Two builds per model is a small sample, and the last sorter round had only one each.
+- Coder and polyglot are too easy by now. Every model that finished them got full marks.
+- Mistral's sorter was stopped by hand before it was finished, and its score is for the unfinished program.
 - The checks were written with AI help, and the two projects are one kind of work: command-line tools in Python.
 - Speed differs between the two layouts, so times are only comparable within one layout. Because of the 8-hour stop, a slow layout could also cost points. Long builds therefore run on the full card.
 - The bigger answer limit (40,000 tokens) can fill most of the 64k conversation. This cut one build short.
-- The 35B baseline was built on a different runner (Ollama, server only) than the 122B models.
+- The small models are tested with a different, shorter test: [small-models.md](small-models.md).
