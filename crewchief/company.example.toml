@@ -1,0 +1,89 @@
+# Copy this file to company.toml and fill in your own machines and models.
+# Who works here. Swap a model by changing one line; no code changes needed.
+[limits]
+worker_tries = 2      # failed tries before the backup takes over
+backup_tries = 1      # tries by the backup before the lead steps in
+lead_tries = 1        # extra tries after the lead's advice, before the director
+timeout_s = 900
+test_drafts = 3       # tests written for each job; the program keeps the one that independent work agrees with most
+
+[roles.director]
+title = "Director"
+kind = "person"       # work waits here for a decision; nothing is called automatically
+
+[roles.lead]
+title = "Lead"
+reports_to = "director"
+url = "http://127.0.0.1:11434/v1"
+model = "crew-lead"
+thinking = "medium"
+
+[roles.coder]
+title = "Coder"
+reports_to = "lead"
+url = "http://server-one.example:11434/v1"
+model = "qwen35-4b-32k"
+# thinking = "high"     # how much the model thinks, if it knows such a setting
+# first_try = "low"     # thinking for the first try at a small job; after a failure it is `thinking` again
+tools = "read,edit,write,bash"
+one_answer = true      # small files in one answer, which is faster and better; larger ones step by step with tools
+backup = "backup_coder"
+
+[roles.backup_coder]
+title = "Backup coder"
+reports_to = "lead"
+url = "http://127.0.0.1:11434/v1"
+model = "crew-lead"
+tools = "read,edit,write,bash"
+one_answer = true      # small files in one answer, which is faster and better; larger ones step by step with tools
+
+# Work is always checked by a model that did not write it. Also gives the blind second opinion on new tests.
+[roles.checker]
+title = "Quality checker"
+reports_to = "lead"
+url = "http://server-two.example:11434/v1"
+model = "gemma4-e4b-32k"
+reviews = true
+reasons = true
+
+# Checks work the quality checker did itself: it writes code for practice when the coder's attempt fails.
+[roles.relief_checker]
+title = "Relief checker"
+reports_to = "lead"
+url = "http://127.0.0.1:11434/v1"
+model = "crew-lead"
+reviews = true
+
+# A third voice when two workers disagree about a test. Different models rarely share the same wrong idea.
+[roles.second_checker]
+title = "Second checker"
+reports_to = "lead"
+url = "http://server-one.example:11434/v1"
+model = "qwen35-4b-32k"
+reviews = true
+
+# Looks for security holes in finished work. The checker has to confirm each one, and a person decides.
+[roles.guard]
+title = "Security"
+reports_to = "lead"
+url = "http://127.0.0.1:11434/v1"
+model = "crew-lead"
+guards = true
+
+# Writes the test when a job has none. Never the model that will do the job.
+[roles.test_writer]
+title = "Test writer"
+reports_to = "lead"
+url = "http://127.0.0.1:11434/v1"
+model = "crew-lead"
+writes_tests = true      # no tools and no thinking: it answers in seconds, and the practice run finds its mistakes
+
+# Models that should only run while a job needs them. Leave this out when your model servers are always on.
+# A role uses one with: service = "big". Its model must be the name the server gives itself.
+# Services with the same slot share a graphics card and take turns on it.
+# [services.big]
+# start = "/path/to/start-the-big-model.sh"      # stays running until crewchief stops it
+# slot = "card-1"
+# stop_for_games = true      # leaves the card as soon as a game starts, and carries on afterwards
+# idle_minutes = 10          # unloaded after this long without work
+# load_seconds = 600

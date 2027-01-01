@@ -1,0 +1,6 @@
+name: crewchief
+version: "0.1"
+description: Send jobs to Crewchief and decide on finished work yourself, without leaving the chat
+provides_hooks:
+  - pre_tool_call
+  - post_llm_call

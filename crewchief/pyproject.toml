@@ -1,0 +1,9 @@
+[project]
+name = "crewchief"
+version = "0.1.0"
+description = "A small company of local AI models with independent checks at every step"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

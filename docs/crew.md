@@ -14,7 +14,7 @@ Since 2026-12-30 the models that did best in the tests work together on real job
 
 No 120B model got a seat. None of them beat Qwen4-35B by enough to be worth the extra time and the server's memory.
 
-**A plain program runs the crew, not a model.** I call it Crewchief. It starts every worker in a sandbox, runs the tests itself, loads models only when a job needs them, and never believes a model that says it is done. Nothing counts as finished until I approve it.
+**A plain program runs the crew, not a model.** I call it Crewchief, and its code is in [crewchief/](../crewchief/). It starts every worker in a sandbox, runs the tests itself, loads models only when a job needs them, and never believes a model that says it is done. Nothing counts as finished until I approve it.
 
 ```mermaid
 flowchart LR

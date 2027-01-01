@@ -52,7 +52,7 @@ Before the last round I set a bar: a large model is only worth keeping if it bea
 
 **Small models for an always-on front desk:** nine models tested on the server's processors. LFM2.5 8B got the job, with 36 and 37 of 38 points in about 10 minutes. Granite 4.2 3B got full marks twice, but needs about 40. See [docs/small-models.md](docs/small-models.md).
 
-**The crew at work:** five models share the jobs, and a plain program decides what counts as finished. The first real job, a snake game, had to be sent back six times and showed what was missing. After the fixes, the crew built snake again in 40 minutes and hangman in 21, each from one sentence and without help. Both are small, so bigger jobs are still unproven. See [docs/crew.md](docs/crew.md).
+**The crew at work:** five models share the jobs, and a plain program decides what counts as finished. The first real job, a snake game, had to be sent back six times and showed what was missing. After the fixes, the crew built snake again in 40 minutes and hangman in 21, each from one sentence and without help. Both are small, so bigger jobs are still unproven. See [docs/crew.md](docs/crew.md), and the program itself in [crewchief/](crewchief/).
 
 Full numbers and what went wrong: [docs/results.md](docs/results.md)
 
@@ -92,7 +92,7 @@ Full numbers and what went wrong: [docs/results.md](docs/results.md)
 
 ## How the tests work
 
-Every model gets the same tasks, the same limits and the same hidden checks: [docs/testing.md](docs/testing.md)
+Every model gets the same tasks, the same limits and the same hidden checks: [docs/testing.md](docs/testing.md). The answers to Crewchief's exam are left out of this repo on purpose, so future models can't learn them.
 
 ## Skills demonstrated
 

@@ -1,0 +1,124 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crewchief</title>
+<style>
+:root{--bg:#eceee9;--panel:#f8f9f6;--ink:#1d2420;--dim:#5d685f;--line:#cdd3ca;--accent:#2f5d46;--on:#fff;--warn:#9a5b00;--bad:#a32a22;--ok:#2c6b3f}
+@media(prefers-color-scheme:dark){:root{--bg:#151a17;--panel:#1d2420;--ink:#e4e9e3;--dim:#98a59b;--line:#323c35;--accent:#7fbf9b;--on:#10160f;--warn:#e2a550;--bad:#f08a80;--ok:#82c995}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 10px}#records{font-size:13px;color:var(--ok)}#records.bad{color:var(--bad);font-weight:600}
+button{font:inherit;padding:7px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer}
+button.main{background:var(--accent);color:var(--on);border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header button{margin-left:auto}main{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;padding:22px 24px}
+#org ul{list-style:none;margin:10px 0 0;padding-left:16px;border-left:1px solid var(--line)}#org>ul{padding:0;border:0;margin:0}#org li{margin:0 0 10px}
+.role b{display:block}.role small{color:var(--dim);overflow-wrap:anywhere}.role .now{color:var(--warn);font-size:13px}
+#ask{display:grid;gap:10px;margin-bottom:26px}#ask textarea{width:100%;min-height:74px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);resize:vertical}
+#ask textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}#ask .row{margin:0;align-items:center;flex-wrap:wrap}#ask select{width:auto;margin:0}#ask .err{margin:0}
+.req{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:12px}.req p{margin:0 0 6px}.req .q{color:var(--dim)}
+.slip{border-top:1px solid var(--line);padding:10px 0 12px;margin-top:10px}dl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:3px 12px;margin:6px 0 0;font-size:14px}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
+.group{margin-bottom:24px}.group h2 span{color:var(--dim);font-weight:400}.empty{color:var(--dim)}
+.job{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;width:100%;text-align:left;border-radius:0;border-width:0 0 1px;padding:11px 12px;align-items:baseline}
+.job:first-of-type{border-radius:6px 6px 0 0}.job:hover{background:var(--bg)}.job .id{color:var(--dim);font-variant-numeric:tabular-nums}.job small{display:block;color:var(--dim)}
+.st{font-size:13px;color:var(--dim);white-space:nowrap}.st.act{color:var(--warn)}.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}
+dialog{width:min(820px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:22px 24px}dialog::backdrop{background:#0008}
+.top{display:flex;gap:12px;justify-content:space-between;align-items:start}.top h2{font-size:18px}
+ol{list-style:none;padding:0;margin:18px 0}ol li{display:grid;grid-template-columns:74px 120px minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+ol time,ol .who{color:var(--dim);font-size:13px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.45 ui-monospace,monospace;margin:6px 0 0;max-height:300px;overflow:auto;background:var(--bg);padding:10px;border-radius:6px}
+summary{cursor:pointer;color:var(--dim)}label{display:block;margin:12px 0 0;font-weight:600}label small{font-weight:400;color:var(--dim)}
+input,select{display:block;width:100%;font:inherit;padding:8px;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+label input{font-weight:400}
+.row{display:flex;gap:10px;margin-top:18px}.err{color:var(--bad);margin:12px 0 0}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:18px 16px}header{padding:14px 16px}ol li{grid-template-columns:64px minmax(0,1fr)}ol li>div{grid-column:1/-1}}
+</style></head><body>
+<header><h1>Crewchief</h1><span id="records"></span><button id="new">Fill in a slip myself</button></header>
+<main><nav id="org" aria-label="Who reports to whom"></nav><section><form id="ask"><h2 style="margin:0"><label for="want" style="margin:0">What needs doing?</label></h2>
+<textarea id="want" placeholder="page_count in pages.py loses the last page"></textarea>
+<div class="row"><select id="where" aria-label="Project"></select><button class="main">Ask the lead</button><p class="err" role="alert"></p></div></form>
+<p class="err" id="locked" hidden>This page can look but not decide. To unlock it in this browser, run in a terminal: <code>cd ~/Projects/crewchief &amp;&amp; python3 -m crewchief unlock</code></p><div id="reqs" aria-live="polite"></div><div id="board"></div></section></main>
+<dialog id="detail"></dialog>
+<dialog id="form"><form method="dialog"><div class="top"><h2>New job</h2><button value="x" formnovalidate>Close</button></div>
+<label>Project<select name="project"></select></label><label>Worker<select name="worker"></select></label>
+<label>What should change? <small>One job per slip.</small><input name="change" required></label>
+<label>Files the worker may change <small>Separate with commas.</small><input name="files" required placeholder="pages.py"></label>
+<label>Rules to respect<input name="rules" required placeholder="Change nothing else"></label>
+<label>Command that proves it is done<input name="check" required placeholder="python3 test_pages.py"></label>
+<label>New test to write first <small>Leave empty if the test already exists.</small><input name="new_test" placeholder="test_price.py"></label>
+<p class="err" role="alert"></p><div class="row"><button class="main" id="send" type="button">Add to queue</button></div></form></dialog>
+<script>
+const $=s=>document.querySelector(s),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(x=>x!=null));return e};
+const BUSY=["writing_test","working","testing","review","with_lead"];
+const NAMES={writing_test:"Writing the test",needs_test:"Test ready for you",queued:"Waiting",working:"Working",testing:"Running the check",review:"Being reviewed",with_lead:"Lead is advising",needs_approval:"Ready for you",needs_director:"Stuck, needs you",done:"Approved",rejected:"Rejected",undone:"Taken out again"};
+const TONE={writing_test:"act",needs_test:"ok",working:"act",testing:"act",review:"act",with_lead:"act",needs_approval:"ok",needs_director:"bad",done:"ok"};
+const GROUPS=[["Needs you",["needs_test","needs_approval","needs_director"],"Nothing needs a decision right now."],["In progress",BUSY,"Nobody is working."],["Waiting",["queued"],"The queue is empty."],["Finished",["done","rejected","undone"],"Nothing finished yet."]];
+let data,last="",open=null,key="";
+try{if(location.hash.startsWith("#key=")){localStorage.crewchiefKey=location.hash.slice(5);history.replaceState(null,"","/")}key=localStorage.crewchiefKey||""}catch(e){}
+async function api(p,body){const r=await fetch(p,body?{method:"POST",headers:{"Content-Type":"application/json","X-Crewchief-Key":key},body:JSON.stringify(body)}:{headers:{"X-Crewchief-Key":key}});const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+function org(boss){const kids=data.roles.filter(r=>(r.boss||null)===boss);if(!kids.length)return null;
+ return el("ul",{},...kids.map(r=>{const t=data.tasks.find(t=>t.who===r.name&&BUSY.includes(t.state));
+ return el("li",{},el("div",{className:"role"},el("b",{textContent:r.title}),el("small",{textContent:r.kind==="person"?"You, or Claude when asked":r.model}),t?el("div",{className:"now",textContent:"On job "+t.id}):null),org(r.name))}))}
+function draw(){$("#org").replaceChildren(el("h2",{textContent:"The crew"}),org(null));
+ const bad=data.records_broken_at;$("#records").className=bad?"bad":"";$("#records").textContent=bad?`Records were altered at entry ${bad}`:"Records intact";
+ $("#locked").hidden=data.unlocked;
+ $("#board").replaceChildren(...GROUPS.map(([n,st,none])=>{const ts=data.tasks.filter(t=>st.includes(t.state));
+ return el("div",{className:"group"},el("h2",{},n+" ",el("span",{textContent:ts.length||""})),...(ts.length?ts.map(t=>{const b=el("button",{className:"job"},el("span",{className:"id",textContent:"#"+t.id}),el("span",{},t.slip.change,el("small",{textContent:`${t.project}, ${t.slip.files.join(", ")}`})),el("span",{className:"st "+(TONE[t.state]||""),textContent:(t.waits||[]).length?"Waits for "+t.waits.map(n=>"#"+n).join(", "):NAMES[t.state]}));b.onclick=()=>show(t.id);return b}):[el("div",{className:"empty",textContent:none})]))}))}
+function reqs(){$("#reqs").replaceChildren(...data.requests.map(r=>{const err=el("p",{className:"err"}),btn=(l,c,f)=>{const b=el("button",{textContent:l,className:c});b.onclick=async()=>{try{await f();tick()}catch(e){err.textContent=e.message}};return b};
+ const drop=l=>btn(l,"",()=>api(`/api/requests/${r.id}/dismiss`,{}));const box=el("div",{className:"req"},el("p",{className:"q",textContent:r.text}));
+ if(r.state==="reading")box.append(el("p",{className:"st act",textContent:"The lead is reading this..."}));
+ if(r.state==="question")box.append(el("p",{textContent:"The lead asks: "+r.result}),el("div",{className:"row"},btn("Answer","main",async()=>{$("#want").value=r.text+"\n"+r.result+"\nAnswer: ";$("#where").value=r.project;await api(`/api/requests/${r.id}/dismiss`,{});$("#want").focus()}),drop("Drop it")));
+ if(r.state==="failed")box.append(el("p",{className:"err",textContent:r.result}),el("div",{className:"row"},btn("Try again","main",async()=>{await api("/api/requests",{project:r.project,text:r.text});await api(`/api/requests/${r.id}/dismiss`,{})}),drop("Drop it")));
+ if(r.state==="draft"){box.append(...r.result.map(s=>el("div",{className:"slip"},el("b",{textContent:s.change}),el("dl",{},...[["Worker",(data.roles.find(x=>x.name===s.worker)||{}).title],["May change",s.files.map(f=>s.new_files.includes(f)?f+" (new file)":f).join(", ")],["Rules",s.rules],...((s.after||[]).length?[["Starts after",s.after.map(n=>"job "+n+" in this list").join(", ")+(s.after.length>1?" are approved":" is approved")]]:[]),...(s.new_test?[["Test",`No test covers this yet. ${s.new_test} gets written first, and you approve it before the work starts.`]]:[]),["Proof",s.check+(s.already_passes?" (this passes already, so it cannot prove the job was done)":"")]].flatMap(([a,b])=>[el("dt",{textContent:a}),el("dd",{textContent:b})])),s.doubt?el("div",{},el("p",{className:"err",textContent:"Check this one against what you asked for. A second model thinks something is off:"}),el("pre",{textContent:s.doubt})):null)),
+  el("div",{className:"row"},btn(r.result.length>1?`Start these ${r.result.length} jobs`:"Start this job","main",()=>api(`/api/requests/${r.id}/confirm`,{slips:r.result})),drop("Drop it")))}
+ box.append(err);return box}))}
+$("#ask").onsubmit=async e=>{e.preventDefault();const er=$("#ask .err");er.textContent="";try{await api("/api/requests",{project:$("#where").value,text:$("#want").value});$("#want").value="";tick()}catch(x){er.textContent=x.message}};
+const differ=a=>a.map(x=>x.problem?`line ${x.line}: ${x.call}\n   fails on another worker's version of the job: ${x.problem}`:`line ${x.line}: ${x.call}\n   the test says ${x.test_says}, the second opinion says ${x.second_opinion}`).join("\n");
+const more=(t,x)=>el("details",{},el("summary",{textContent:t}),el("pre",{textContent:x}));
+const did=d=>d.steps&&d.steps.length?[more(`What it really did (${d.steps.length} steps)`,d.steps.map(s=>`${s.failed?"FAILED ":""}${s.tool} ${s.args}\n   ${s.result.split("\n")[0]}`).join("\n"))]:[];
+function line(e){const d=e.detail,k=e.kind;
+ if(k==="queued")return["Job added",more("Slip",JSON.stringify(d,null,1))];
+ if(k==="said")return[`Answered in ${d.seconds}s. This is a claim, not proof.`,more("What it said",d.text),...did(d),more("What it was asked",d.prompt)];
+ if(k==="cut_off")return["Ran out of room while thinking. Asked again, this time without thinking first.",...did(d)];
+ if(k==="no_answer")return["Did not finish. The program still looks at the files.",more("Why",d.text),...did(d)];
+ if(k==="files_changed")return[d.not_allowed.length?`Changed files it was not given: ${d.not_allowed.join(", ")}`:d.changed.length?`Really changed: ${d.changed.join(", ")}`:"No file was changed"];
+ if(k==="check")return[(d.exit===0?"Check passed: ":"Check failed: ")+d.command,more("Output",d.output||"(none)")];
+ if(k==="test_check")return[d.problem?"The new test is no good: "+d.problem.split("\n")[0]:"The new test fails today, as it should: "+d.command,more("Output",d.output||"(none)")];
+ if(k==="security")return[!d.answered?"The security reviewer gave no usable answer":d.found.length?`Security: ${d.found.length} possible hole${d.found.length>1?"s":""}, backed up by a second model`:"Security: nothing found",...(d.found.length?[more("Findings",d.found.join("\n\n"))]:[]),...(d.dismissed.length?[more("Claims the second model turned down",d.dismissed.join("\n\n"))]:[])];
+ if(k==="settled")return[`${d.kept?"Kept":"Cut out"} a case two workers disagreed about, after a vote (${d.votes.filter(v=>v==="A").length} of ${d.votes.length} for the test)`,more("Which one",`line ${d.line}: ${d.call}`)];
+ if(k==="coverage")return[!d.answered?"No answer on whether every rule is tested":d.forgot.length?`Rules that may have no test: ${d.forgot.length}`:"Every rule has a test",...(d.forgot.length?[more("Which ones",d.forgot.join("\n"))]:[])];
+ if(k==="practice")return[!d.done?"The practice run gave nothing to try the test on":d.problems.length?`Tried the test on another worker's version of the job. ${d.problems.length} part${d.problems.length>1?"s":""} failed, so one of them is wrong`:"Tried the test on another worker's version of the job, and it passed",...(d.problems.length?[more("What failed",differ(d.problems))]:[])];
+ if(k==="second_opinion")return[d.unanswered===d.asked?"The second opinion gave no usable answers":d.differences.length?`A second opinion disagrees on ${d.differences.length} of ${d.asked} answers`:`A second opinion got the same answers (${d.asked-d.unanswered} of ${d.asked} checked)`,...(d.differences.length?[more("Where they differ",differ(d.differences))]:[])];
+ if(k==="test_approved")return["Approved the test"];
+ if(k==="hollow")return["The test does not notice when "+d.functions.join(", ")+" does nothing"];
+ if(k==="practice_used")return["Used the work done for practice, which already passes this test"];
+ if(k==="cut")return["Took out cases that two people failed without seeing the test"];
+ if(k==="picked")return["Picked test "+d.number+" of "+d.of+": the one that independent work agrees with most"];
+ if(k==="spoiled")return["Broke a test that passed before: "+d.test];
+ if(k==="sent_back")return["Sent the work back"+(d.note?": "+d.note:"")];
+ if(k==="test_redo")return["Asked for a different test: "+d.note];
+ if(k==="state:writing_test")return[`Test try ${d.attempt} started with ${d.model}`];
+ if(k==="state:needs_test")return["Test saved on branch "+d.branch,more("The test",d.diff)];
+ if(k==="decided")return[`Decided in ${d.via==="hermes"?"Hermes":"this page"}: ${d.action}`];
+ if(k==="merge_refused")return["Not merged",more("Reason",d.reason)];
+ if(k==="verdict")return[d.doubt?"Reviewer had a doubt it could not show, so the work goes on":d.pass?"Reviewer passed it":"Reviewer rejected it",more("Reason",d.reason)];
+ if(k==="state:working")return[`Try ${d.attempt} started with ${d.model}`];
+ if(k==="state:needs_director")return["Out of tries. Sent up to you.",more("What went wrong",(d.problems||[]).join("\n\n"))];
+ if(k==="state:needs_approval")return[`Saved on branch ${d.branch}`,more("The change",d.diff)];
+ const n=NAMES[k.slice(6)]||k;return[d.note?`${n}: ${d.note}`:n]}
+async function show(id){const t=await api("/api/tasks/"+id);open=id;const D=$("#detail"),err=el("p",{className:"err"});err.setAttribute("role","alert");
+ const note=el("input",{placeholder:"It should also test an empty list"});
+ const act=(a,l,c)=>{const b=el("button",{textContent:l,className:c||""});b.onclick=async()=>{try{await api(`/api/tasks/${id}/${a}`,{note:a==="redo"||a==="retry"?note.value:""});await tick();show(id)}catch(e){err.textContent=e.message}};return b};
+ const x=el("button",{textContent:"Close"});x.onclick=()=>D.close();
+ const last=t.events.findLast(e=>e.kind==="state:needs_approval"),made=t.events.findLast(e=>e.kind==="state:needs_test"),canRedo=t.slip.new_test&&/^needs_(test|director)$/.test(t.state);
+ D.replaceChildren(...[el("div",{className:"top"},el("div",{},el("h2",{textContent:`#${id} ${t.slip.change}`}),el("span",{className:"st "+(TONE[t.state]||""),textContent:NAMES[t.state]})),x),
+ t.state==="needs_approval"&&last.detail.quits&&last.detail.quits.length?el("p",{className:"err",textContent:`Look closely: the new code calls ${last.detail.quits.join(", ")}. Code that quits early can make a test look passed.`}):null,
+ t.state==="needs_approval"&&(last.detail.holes||[]).length?el("div",{},el("p",{className:"err",textContent:"Security, read before you approve:"}),el("pre",{textContent:last.detail.holes.join("\n\n")})):null,
+ t.state==="needs_approval"&&last.detail.doubt?el("div",{},el("p",{className:"err",textContent:last.detail.unproven?"The test passes, but the reviewer still objects and could not show an example. You decide:":"The reviewer had a doubt, but the example it gave did not show a problem. Worth a look:"}),el("pre",{textContent:last.detail.doubt})):null,
+ t.state==="needs_approval"?el("pre",{textContent:last.detail.diff}):null,
+ t.state==="needs_test"?el("div",{},el("p",{textContent:"Read each assert line as a promise the finished work must keep. Is every one true, and is anything missing?"}),el("p",{},el("b",{textContent:"Rules: "}),t.slip.rules),(made.detail.doubts||[]).length?el("div",{},el("p",{className:"err",textContent:"Look at these first. Two models disagree, and either could be wrong:"}),el("pre",{textContent:differ(made.detail.doubts)})):null,made.detail.unproven?el("p",{className:"err",textContent:"Nobody who tried this job without seeing the test passed all of it. The test may ask for something impossible, so read it with extra care."}):null,made.detail.objection?el("div",{},el("p",{textContent:"The reviewer did not like this test, but work done by someone who never saw the test passes it. Its remark:"}),el("pre",{textContent:made.detail.objection})):null,(made.detail.forgot||[]).length?el("div",{},el("p",{textContent:"These may not be tested. If one matters to you, ask for a different test and name it:"}),el("pre",{textContent:made.detail.forgot.join("\n")})):null,el("pre",{textContent:made.detail.diff}),more("How it fails today",made.detail.today)):null,
+ /^needs/.test(t.state)?el("label",{},"What should be different? ",el("small",{textContent:"Only needed if you send it back."}),note):null,
+ /^needs/.test(t.state)?el("div",{className:"row"},t.state==="needs_test"?act("approve","Approve the test and start the job","main"):t.state==="needs_approval"?act("approve","Approve and merge","main"):null,/^needs_(approval|director)$/.test(t.state)?act("retry",t.state==="needs_approval"?"Send the work back":"Try again"):null,canRedo?act("redo","Ask for a different test"):null,act("reject",t.slip.new_test?"Reject the whole job":"Reject")):t.state==="done"?el("div",{className:"row"},act("undo","Undo: take this job out again")):null,err,
+ el("ol",{},...t.events.map(e=>el("li",{},el("time",{textContent:new Date(e.at*1e3).toLocaleTimeString([], {hour12:false})}),el("span",{className:"who",textContent:e.actor==="crewchief"?"Program":e.actor==="you"?"You":(data.roles.find(r=>r.name===e.actor)||{}).title||e.actor}),el("div",{},...line(e)))))].filter(x=>x!=null));
+ history.replaceState(null,"","#"+id);if(!D.open)D.showModal()}
+$("#detail").onclose=()=>{open=null;history.replaceState(null,"","/")};
+$("#new").onclick=()=>{const f=$("#form form");f.project.replaceChildren(...data.projects.map(p=>el("option",{textContent:p})));f.worker.replaceChildren(...data.roles.filter(r=>r.tools&&!r.writes_tests&&!data.roles.some(x=>x.backup===r.name)).map(r=>el("option",{textContent:r.title,value:r.name})));f.querySelector(".err").textContent="";$("#form").showModal()};
+$("#send").onclick=async()=>{const f=$("#form form");if(!f.reportValidity())return;try{await api("/api/tasks",{project:f.project.value,slip:{worker:f.worker.value,change:f.change.value,files:f.files.value.split(",").map(s=>s.trim()).filter(Boolean),rules:f.rules.value,check:f.check.value,new_test:f.new_test.value}});f.reset();$("#form").close();tick()}catch(e){f.querySelector(".err").textContent=e.message}};
+async function tick(){try{const d=await api("/api/overview"),s=JSON.stringify(d);if(s!==last){const moved=open&&data&&d.tasks.find(t=>t.id===open)?.updated!==data.tasks.find(t=>t.id===open)?.updated;last=s;data=d;if($("#where").options.length!==d.projects.length)$("#where").replaceChildren(...d.projects.map(p=>el("option",{textContent:p})));draw();reqs();if(moved)show(open)}}catch(e){$("#records").className="bad";$("#records").textContent="Crewchief is not running"; last=""}}
+tick().then(()=>{const n=+location.hash.slice(1);if(n)show(n)});setInterval(tick,1500);
+</script></body></html>
