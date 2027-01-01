@@ -28,6 +28,12 @@ def git(repo, *args, **kw):
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, **kw).stdout
 
 
+def signed(repo):
+    """Git saves nothing without a name and an address. Where the person never set them, work is saved under the program's own name instead of being lost."""
+    known = subprocess.run(["git", "-C", str(repo), "var", "GIT_COMMITTER_IDENT"], capture_output=True).returncode == 0
+    return [] if known else ["-c", "user.name=Crewchief", "-c", "user.email=crewchief@localhost"]
+
+
 def limits():
     """Caps memory and the number of processes, so a runaway job cannot freeze the computer."""
     probe = ["systemd-run", "--user", "--scope", "-q", "--collect", "-p", "MemoryMax=6G", "-p", "MemorySwapMax=0", "-p", "TasksMax=300"]
@@ -64,7 +70,7 @@ def merge_checked(repo, branch, check, message):
     git(repo, "worktree", "add", "-q", "--detach", str(tree), start)
     try:
         try:
-            git(tree, "merge", "--no-ff", "-q", "-m", message, branch)
+            git(tree, *signed(tree), "merge", "--no-ff", "-q", "-m", message, branch)
         except subprocess.CalledProcessError as e:
             raise MergeRefused("This job clashes with work added to the project since it was done. Reject it and ask again.") from e
         merged = git(tree, "rev-parse", "HEAD").decode().strip()
@@ -92,7 +98,7 @@ def undo_merge(repo, commit, message):
     try:
         try:
             git(tree, "revert", "--no-commit", "-m", "1", commit)
-            git(tree, "commit", "-q", "-m", message)
+            git(tree, *signed(tree), "commit", "-q", "-m", message)
         except subprocess.CalledProcessError as e:
             raise MergeRefused("Later work builds on this job, so it cannot be taken out by itself. Nothing was changed.") from e
         undone = git(tree, "rev-parse", "HEAD").decode().strip()
@@ -144,8 +150,11 @@ class Workspace:
         return [n for n in names if (self.dir / n).is_symlink() or ((self.dir / n).exists() and not (self.dir / n).is_file())]
 
     def run_check(self, command, timeout=300):
+        return self._run(shlex.split(command), timeout)
+
+    def _run(self, words, timeout):
         try:
-            p = subprocess.run(sandbox(self.dir, "--setenv", "PYTHONPATH", "/work") + shlex.split(command), capture_output=True, text=True, timeout=timeout, errors="replace")
+            p = subprocess.run(sandbox(self.dir, "--setenv", "PYTHONPATH", "/work") + words, capture_output=True, text=True, timeout=timeout, errors="replace")
             return p.returncode, (p.stdout + p.stderr)[-4000:]
         except subprocess.TimeoutExpired:
             return 124, f"check did not finish within {timeout}s"
@@ -177,7 +186,7 @@ class Workspace:
                 elif dst.exists():
                     dst.unlink()
             git(tree, "add", "-A", "--", *names)
-            git(tree, "commit", "-q", "-m", message)
+            git(tree, *signed(tree), "commit", "-q", "-m", message)
             return git(tree, "rev-parse", "HEAD").decode().strip()
         finally:
             git(self.repo, "worktree", "remove", "--force", str(tree))

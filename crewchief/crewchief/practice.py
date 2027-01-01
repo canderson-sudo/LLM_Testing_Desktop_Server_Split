@@ -213,6 +213,7 @@ def problems(ws, slip, work, test):
 def hollow(ws, slip, work, test):
     """Functions that could do nothing at all without the test noticing. Only for Python, and only for work that passes the test."""
     out = []
+    untested = {"main", *re.findall(r"(\w+)\(\)", " ".join(re.findall(r"^#.*$", slip.rules.partition(TITLE)[2], re.M)))} if TITLE in slip.rules else set()      # the settled rules say so at the top
     ws.put(slip.new_test, test)
     for f, body in work.items():
         try:
@@ -220,7 +221,7 @@ def hollow(ws, slip, work, test):
         except (SyntaxError, ValueError):
             return []
         for n in ast.walk(tree):
-            if not isinstance(n, ast.FunctionDef) or n.name.startswith("_") or n.name == "main" and TITLE in slip.rules or not re.search(rf"\b{re.escape(n.name)}\b", f"{slip.change} {slip.rules}"):
+            if not isinstance(n, ast.FunctionDef) or n.name.startswith("_") or n.name in untested or not re.search(rf"\b{re.escape(n.name)}\b", f"{slip.change} {slip.rules}"):
                 continue
             real, n.body = n.body, [ast.Return(ast.Constant(None))]
             ws.put(f, ast.unparse(tree).encode())

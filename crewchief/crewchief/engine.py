@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import PurePosixPath
 
 from .slip import JUDGES, SCRIPTS, BadSlip, parse
-from . import blind, contract, coverage, evidence, guard, practice, screen
+from . import blind, contract, coverage, evidence, gaps, guard, practice, screen
 from .testing import DONE, checks_something, answer_prompt, code_block, finish, passed, review_test_prompt, run_unfinished, whole_test_prompt, why_unfair, write_prompt
 from .workspace import Workspace, git, readable
 
@@ -46,6 +46,8 @@ def read_verdict(said):
 
 
 PERSON = "the person in charge said:"
+TURNED_DOWN = ("the quality checker turned the test down", "the lead read the whole test and says no")
+HOLLOW = "what {0} does: this test still passes when {0} does nothing at all"
 FRESH = 3       # a writer that keeps patching a bad test repeats itself, so this version starts from nothing, with time to think
 PRACTICE_FIXES = 2      # how often the practice work may be corrected for one job
 SETTLE = 3      # from this version on, disagreements are settled by a vote instead of another round of guessing
@@ -278,13 +280,17 @@ class Engine:
                     doubts, failed = [d for d in doubts if d["call"] in kept], self._practice(tid, project, slip, who, body, tried)
                 settled = True
             forgot = self._forgotten(tid, slip, who, body.decode(errors="replace"))
-            forgot = [f"what {f} does: this test still passes when {f} does nothing at all" for f in tried.get("hollow", [])] + forgot
-            ask_again = forgot and not tried.get("reminded")      # once is enough: some of these are always beside the point
+            forgot = [HOLLOW.format(f) for f in tried.get("hollow", [])] + forgot
+            can_fill = forgot and tried.get("passed") and tried.get("work") and slip.check == f"python3 {slip.new_test}"
+            ask_again = forgot and not can_fill and not tried.get("reminded")      # once is enough: some of these are always beside the point
             if (doubts or failed or ask_again) and n < self.co.limits["test_tries"] and not stood_firm and not settled:
                 tried.update(disputed=True, last=body, reminded=True)
                 again = [DROP_IT] if n > 1 and (doubts or failed) else []
                 return "\n\n".join(([blind.tell_writer(doubts)] if doubts else []) + ([practice.tell_writer(failed)] if failed else []) + ([coverage.tell_writer(forgot)] if ask_again else []) + again)
             doubts += failed
+            if can_fill:      # the test is good as far as it goes, so only what is missing is asked for
+                body, forgot = self._fill(tid, project, slip, who, body.decode(errors="replace"), forgot, tried)
+                ws.put(slip.new_test, body)
             forgot += tried.get("cut", [])
             diff = ws.diff(changed)
             today = "\n".join(f"--- {f}\n{ws.get(f).decode(errors='replace')}" for f in slip.files if ws.get(f) is not None)
@@ -293,7 +299,7 @@ class Engine:
             ok, why = self._verdict(tid, who, review_test_prompt(slip, readable(diff), today))
             proven = tried.get("passed") and tried.get("work") and not doubts      # work by someone who never saw the test passes it, so an opinion against it is not enough
             if not ok and not proven:
-                return f"the quality checker turned the test down: {why}"
+                return f"{TURNED_DOWN[0]}: {why}"
             branch = self._free(project, f"crew/task-{tid}-test-{version}")
             commit = ws.save_branch(branch, changed, f"Test for task {tid}: {slip.change[:50]}")
             self.store.move(tid, "needs_test", commit=commit, branch=branch, diff=diff, today=out[-1500:], doubts=doubts, forgot=forgot, objection="" if ok else why, unproven=bool(tried.get("works")) and not (tried.get("passed") and tried.get("work")),
@@ -313,7 +319,7 @@ class Engine:
             ok, why = read_verdict(said)
             no = not ok and bool(re.search(r"VERDICT:\W*FAIL\b", said or "", re.I))
             self.store.log(tid, "lead", "verdict", {"pass": not no, "reason": why})
-            tried["whole"][body] = f"the lead read the whole test and says no ordinary correct program could pass it: {why}" if no else None
+            tried["whole"][body] = f"{TURNED_DOWN[1]} ordinary correct program could pass it: {why}" if no else None
         return tried["whole"][body]
 
     def _second_opinion(self, tid, slip, who, body, tried):
@@ -346,6 +352,35 @@ class Engine:
             gone += [] if keep else [item["line"]]
             upheld = upheld or keep
         return (practice.without(body, gone) if gone else None), upheld
+
+    def _fill(self, tid, project, slip, who, body, forgot, tried):
+        """Has checks written for the rules a good test left out. Returns the longer test and what is still missing."""
+        ws, left, notes = self.workspace(project), dict.fromkeys(forgot[:gaps.MOST]), []
+        try:
+            proof = gaps.Proof(ws, slip, [files for _, files in tried["works"] if files], body)
+            for _ in range(gaps.ROUNDS if proof.works else 0):
+                rules = list(left)
+                res = self._ask(tid, who, gaps.prompt(slip, body, rules, notes))
+                written, notes = gaps.read(res.text, len(rules)) if res.ok else {}, []
+                for n, block in written.items():
+                    why = proof.judge(block)
+                    self.store.log(tid, "crewchief", "gap", {"rule": rules[n - 1], "check": block, "used": not why, "why": why or ""})
+                    if why:
+                        left[rules[n - 1]] = why
+                        notes.append(f"rule {n}: {why}\n{block}")
+                    else:
+                        del left[rules[n - 1]]
+                        body = gaps.add(body, rules[n - 1], block)
+                hollow = {HOLLOW.format(f) for f in practice.hollow(ws, slip, proof.works[0], body.encode())}
+                left = {r: why for r, why in left.items() if r in hollow or not r.endswith(HOLLOW[-20:])}      # one new check can close several gaps
+                if not left or not notes:
+                    break
+            if proof.works:
+                name = next(n for n, files in tried["works"] if files == proof.works[0])
+                tried.update(work=proof.works[0], by=name)
+        finally:
+            ws.close()
+        return body.encode(), [f"{r} (a check was written but not used: {why})" if why else r for r, why in left.items()] + forgot[gaps.MOST:]
 
     def _forgotten(self, tid, slip, who, body):
         other = self.co.checker_for(who)
@@ -494,7 +529,7 @@ class Engine:
                 res = self._ask(tid, who, answer_prompt(answer, notes, last.decode(errors="replace") if last and i == 0 else None, today, practice.background(ws), other_way=i % 2 == 1, exists=practice.outline(ws, answer)), thinking=thinking)      # the second one gets the other hint, so one wrong hint cannot spoil them all
                 if body := code_block(res.text) if res.ok else None:
                     bodies.append(body)
-            if last and pick and bodies and not (notes and notes[-1].startswith(PERSON)):      # a rewrite is not always better, so the last version stays in the race. Not when a person just turned it down
+            if last and pick and bodies and not (notes and notes[-1].startswith((PERSON, *TURNED_DOWN))):      # a rewrite is not always better, so the last version stays in the race. Not when somebody just turned it down: it would win again, by the same wrong answer
                 bodies.append(last.decode(errors="replace"))
             body = pick(bodies) if len(bodies) > 1 else bodies[0] if bodies else None
             may_keep = may_keep or bool(last and pick and body == last.decode(errors="replace"))      # it won against the rewrites

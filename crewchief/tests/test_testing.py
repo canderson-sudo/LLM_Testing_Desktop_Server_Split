@@ -25,6 +25,8 @@ def crew(test, code=GOOD, verdict="Fine.\nVERDICT: PASS"):
         calls.append((role.name, prompt))
         if role.name == "test_writer":
             body = test(sum(c[0] == "test_writer" for c in calls)) if callable(test) else test
+            if workdir is None:      # asked for what the test left out
+                return Result(True, f"```python\n{body}```", 0.1)
             for name, text in (body if isinstance(body, dict) else {"test_new.py": body}).items():
                 (workdir / name).parent.mkdir(exist_ok=True)
                 (workdir / name).write_text(text)
@@ -256,7 +258,7 @@ def test_forgotten_rules_are_mentioned_once_and_then_shown_to_a_person(repo):  #
     r = crew(lambda n: TEST + f"# {n}\n", verdict=said)
     e, tid, state = start(repo, r)
     writer = [p for who, p in r.calls if who == "test_writer"]
-    assert state == "needs_test" and len(writer) == 2 and "- keeps old records when it fails" in writer[1] and "- Only edit" not in writer[1]
+    assert state == "needs_test" and len(writer) == 2 and "1. keeps old records when it fails" in writer[1] and "Only edit maths.py =>" not in writer[1]
     assert e.store.events(tid)[-1]["detail"]["forgot"] == ["keeps old records when it fails"]
 
 

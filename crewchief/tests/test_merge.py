@@ -2,7 +2,7 @@ import subprocess
 
 import pytest
 
-from crewchief.workspace import MergeRefused, merge_checked
+from crewchief.workspace import MergeRefused, Workspace, merge_checked, signed, undo_merge
 from tests.test_server import finish, job, web  # noqa: F401  (fixture)
 
 
@@ -63,3 +63,25 @@ def test_the_same_job_cannot_be_queued_twice(web):  # noqa: F811
     finish(web, tid)
     web(f"/api/tasks/{tid}/reject", {})
     assert web("/api/tasks", job("pages.py", "test_pages.py"))[0] == 201
+
+
+def test_work_is_saved_in_a_project_without_a_name_and_address(repo, monkeypatch):
+    """It happened after 50 minutes of work: git refused to save, and all of it was lost."""
+    branch(repo, "crew/x", b="B = 2\n")
+    for c in ("user.name", "user.email"):
+        g(repo, "config", "--unset", c)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    monkeypatch.setenv("GIT_CONFIG_SYSTEM", "/dev/null")
+    g(repo, "config", "user.useConfigOnly", "true")      # never make one up from the computer's name
+    ws = Workspace(repo)
+    try:
+        ws.put("a.py", b"A = 0\n")
+        saved = ws.save_branch("crew/y", ["a.py"], "Smaller A")
+    finally:
+        ws.close()
+    assert g(repo, "log", "-1", "--format=%an", saved) == "Crewchief"
+    merged = merge_checked(repo, "crew/x", "python3 check.py", "m")
+    assert undo_merge(repo, merged, "back") and (repo / "b.py").read_text() == "B = 1\n"
+    g(repo, "config", "user.name", "Ann")
+    g(repo, "config", "user.email", "ann@example.com")
+    assert signed(repo) == [], "a name the person did set is kept"

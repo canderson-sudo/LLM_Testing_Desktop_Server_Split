@@ -33,5 +33,41 @@ def test_one_that_only_needs_more_room_is_a_note(look):
     assert not broken and "small window" in small and "error" in small
 
 
-def test_only_programs_that_draw_are_started(look):
+def test_only_programs_that_do_something_are_started(look):
     assert not screen.draws(b"import curses\ndef main(s): pass\n") and not screen.draws(b"print(1)\nif __name__ == '__main__':\n    1/0\n") and not screen.draws(b"import (")
+    assert look("def main():\n    1 / 0\n") == (("", ""), ["game.py"])
+
+
+ASK = "import random\ndef pick(words=None):\n    if not isinstance(words, list):\n        raise TypeError('expected a list')\n    return random.choice(words)\ndef main():\n    {}\n    while True:\n        x = input('Guess: ')\n        {}\nif __name__ == '__main__':\n    main()\n"
+
+
+def test_a_game_that_breaks_before_its_first_question_is_sent_back(look):
+    """Hangman passed its test, the reviewer and the security check, and could not be started."""
+    (broken, note), changed = look(ASK.format("word = pick()", "print(x)"))
+    assert "python3 game.py" in broken and "expected a list" in broken and not note and changed == ["game.py"]
+
+
+def test_one_that_breaks_on_an_ordinary_answer_is_sent_back(look):
+    assert "invalid literal" in look(ASK.format("pass", "print(int(x))"))[0][0]
+
+
+def test_asking_on_forever_and_saving_a_file_are_fine(look):
+    assert look(ASK.format("open('score.txt', 'w').write('1')", "print('no such thing')")) == (("", ""), ["game.py"])
+
+
+def test_what_only_the_box_lacks_is_a_note(look):
+    (broken, note), _ = look(ASK.format("import urllib.request as u; u.urlopen('http://example.com')", "pass"))
+    assert not broken and "without internet" in note
+
+
+def test_a_program_that_already_broke_before_the_job_is_left_alone(repo):  # noqa: F811
+    import subprocess
+    (repo / "tool.py").write_text("import sys\ndef main():\n    print(sys.argv[1])\nif __name__ == '__main__':\n    main()\n")
+    for c in (["add", "."], ["commit", "-qm", "tool"]):
+        subprocess.run(["git", "-C", str(repo), *c], check=True)
+    ws = Workspace(repo)
+    try:
+        ws.put("tool.py", b"import sys\ndef main():\n    print(sys.argv[1].upper())\nif __name__ == '__main__':\n    main()\n")
+        assert screen.look(ws, ["tool.py"]) == ("", "")
+    finally:
+        ws.close()

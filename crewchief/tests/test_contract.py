@@ -195,6 +195,29 @@ def test_a_test_the_person_turned_down_cannot_win_again(repo):  # noqa: F811
     assert "Three is missing" in prompts[3] and "YOUR LAST TEST" in prompts[3], "but the writer still sees it"
 
 
+def test_a_test_the_checker_turned_down_cannot_win_again(repo):  # noqa: F811
+    """Somebody's practice work can share the test's mistake. Then the faulty test scored best every time, round after round."""
+    bad, good = ("from maths import double\nassert double(5) == 10\nassert double(0) == 0\nassert double(4) == %d\nprint('ALL PASSED')\n" % n for n in (9, 8))
+    drafts, prompts = [bad] * 3 + [good] * 3, []
+    e, _ = practised_by_two(bad, "def double(x):\n    return {4: 9, 0: 1}.get(x, x * 2)\n", GOOD)      # every case is passed by someone, no work passes them all
+    inner, said = e.runner, []
+
+    def run(role, prompt, *a):
+        if role.name == "test_writer":
+            prompts.append(prompt)
+            return Result(True, f"```python\n{drafts.pop(0) if drafts else good}```", 0.1)
+        if "Review this new test" in prompt:
+            said.append("== 9" in prompt)
+            return Result(True, "Four doubled is 8.\nVERDICT: " + ("FAIL" if said[-1] else "PASS"), 0.1)
+        return inner(role, prompt, *a)
+    e.runner, e.co.limits["test_drafts"] = run, 3
+    e.run(e.submit(repo, JOB))
+    picked = [x["detail"]["of"] for x in e.store.events(1) if x["kind"] == "picked"]
+    assert said[0] and "turned the test down" in prompts[3] and picked[:2] == [3, 3], "the faulty one is not in the race"
+    last = e.store.events(1)[-1]
+    assert last["kind"] == "state:needs_test" and "double(4) == 8" in last["detail"]["diff"]
+
+
 def test_trouble_with_an_older_test_is_forgotten_after_a_new_one(repo):  # noqa: F811
     """Otherwise the work that already passes the new test is thrown away, and the worker hears about faults in a test that is gone."""
     r = crew("from maths import double\nassert double(5) == 10\nassert double(0) == 0\nprint('ALL PASSED')\n")

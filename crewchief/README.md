@@ -7,6 +7,8 @@ Small models often say a job is done when it isn't. Crewchief never takes their 
 - **You ask in plain English.** The lead drafts task slips, the program checks them against the real project and tries each test first, and nothing starts until you confirm.
 - **No test yet? One gets written first.** A different model from the coder writes it, the program proves it fails today for the right reason, another model works out the expected answers without seeing them, and reviews it, and you approve it before any work starts. The coder can't touch it.
 - **Bigger requests become a chain of small jobs.** A job that builds on another waits until you approve that one.
+- **A test has to notice missing work.** The program empties each part of the work in turn. If the test still passes, it asks for one more check, and only keeps it when it catches a mistake and real work passes it.
+- **Finished programs are started for real.** Python programs are opened in a pretend terminal, with a few keys pressed or answers typed. A hangman game once passed its test and every review, and crashed before its first question. A crash like that now goes back to the coder.
 - **The program starts every worker,** so no model can claim it handed work to someone.
 - **Each try happens in a throwaway copy** of the project, inside a sandbox. The worker cannot see your home folder and has no network. One guarded door lets it ask its model questions and nothing else.
 - **Every step is watched.** A model that keeps repeating itself or keeps failing is cut off, and the next one takes over.
