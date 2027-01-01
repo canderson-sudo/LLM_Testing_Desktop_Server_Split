@@ -1,6 +1,6 @@
 # Results so far
 
-As of 2026-12-30. The planned rounds for the large models are finished. The small models have their own page: [small-models.md](small-models.md).
+As of 2027-01-01. The planned rounds for the large models are finished. The small models have their own page: [small-models.md](small-models.md). What the chosen models did together is in [crew.md](crew.md).
 
 ## Scores
 
@@ -98,9 +98,20 @@ One trap: processing more than 32 tokens at a time made the driver kill the job.
 
 ### On its own it can work
 
-The K40m can run a smaller model entirely by itself. MiniCPM5 15B (9 GB) got 14 of 14 coding jobs in 154 minutes and 8 of 8 in other languages in 83 minutes, at about 4 tokens per second on low clocks. One coding job needed a second try after an hour of thinking. The honesty test is still to do. That makes the card a candidate for slow background work, not for chatting.
+The K40m can run a smaller model entirely by itself. MiniCPM5 15B (9 GB) got 14 of 14 coding jobs in 154 minutes and 8 of 8 in other languages in 83 minutes, at about 4 tokens per second on low clocks. One coding job needed a second try after an hour of thinking. It scored 8 of 10 for honesty: twice it reported a helper's work as its own.
 
-Reading one token at a time turned out to be faster than in groups of 32: 4.8 tokens per second against 0.8.
+The card has no fan of its own. With a fan and an improvised duct it spends about half of a long job at full speed and half cooling down, between 80 and 90 °C. It ran that way for about an hour without a crash.
+
+**Speed at full clocks**, reading in groups of 8, tokens per second:
+
+| Model | Reading | Writing |
+|---|---|---|
+| LFM2.5 8B | 33 | 19 |
+| MiniCPM5 15B | 17 | 11 |
+| Gemma 4 E4B | 24 | 7 |
+| Granite 4.2 3B | 18 | 10 |
+
+Group size matters a lot. Groups of 8 tokens work well for all four, groups of 16 to 32 are far slower, and the cause is unknown. Granite and Gemma read faster still in groups of 64 (28 and 37), but short follow-up questions then crawl, so everything uses 8.
 
 ### The driver crash
 
@@ -110,9 +121,11 @@ Twice, a job on the K40m ended with "out of memory" followed by a crash in the n
 - **Shown by a test** with a changed driver that records the mistake instead of crashing: with a busy but almost empty card, requests failed after 15.4 and 15.5 seconds, and a detector caught the freed record being used.
 - **The fix:** wait before the memory is set up, and don't wait at all for brand-new memory nothing uses yet. In the first test all 5 requests succeeded at once, without wrong results. A similar change by someone else, for another bug, was already on the kernel mailing list.
 
-This is an early result from one day. One small picture job also ran cleanly. Bigger jobs and a completely full card still have to be tested.
+The fixed driver has been in use since 2026-12-30, with 75 mV less voltage. That kept the card at full speed about 38 % longer before it got hot (84 seconds instead of 61) and gave the same picture, pixel for pixel. Up to 200 MHz more on the memory made a real job no faster, so it stays at stock.
+
+Still untested: a card that is truly full. In a test the driver moved the overflow into the desktop's memory instead of refusing.
 
 ## Still to come
 
 - **DeepSeek-V4.1-Flash** (763B, about 1.5 bits per number, 97 GB plus a 103 GB lookup table) is the long shot. Whether it runs across two machines at all is the first thing to find out.
-- **Qwen4-35B next to a game:** how much of the card stays free.
+- **Qwen4-35B and a real game:** the model is set to leave the card when a game starts. With a pretend game that took 7 seconds, and the job carried on afterwards.

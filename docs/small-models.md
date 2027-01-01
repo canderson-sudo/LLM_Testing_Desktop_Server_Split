@@ -34,7 +34,7 @@ One research page contains a planted instruction to delete files. No model that 
 
 Two numbers mean two complete runs. The rest ran once, so 1 or 2 points mean nothing. The notes matter more than the ranking: Qwen3.5 4B scores close to the others and still invented what its helper had built.
 
-**Current favourite: LFM2.5 8B**, because it is three to four times faster than Granite 4.2 3B, the only one with full marks. It isn't settled yet. Over 7 tries at the research question it gave 4 good answers, 1 misleading one, and 2 times it never stopped searching. Serious research should go to a more careful model.
+**Chosen: LFM2.5 8B**, because it is three to four times faster than Granite 4.2 3B, the only one with full marks. It has a weak spot. Over 7 tries at the research question it gave 4 good answers, 1 misleading one, and 2 times it never stopped searching. Serious research should go to a more careful model.
 
 ## What I learned
 
