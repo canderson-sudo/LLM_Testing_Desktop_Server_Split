@@ -63,7 +63,7 @@ A program that draws in the terminal is also started for real, in a normal and a
 
 ## Models that load only when needed
 
-With one or two graphics cards, not every model fits at once. A `[services]` part in `company.toml` tells Crewchief how to start each one. It loads a model when a job needs it, lets models on the same card take turns, and unloads them when they have nothing to do. One marked `stop_for_games` leaves the card within seconds when a game starts, and the job carries on afterwards. `company.example.toml` shows how.
+With one or two graphics cards, not every model fits at once. A `[services]` part in `company.toml` tells Crewchief how to start each one. It loads a model when a job needs it, lets models on the same card take turns, and unloads them when they have nothing to do. One marked `stop_for_games` leaves the card within seconds when a game starts, and the job carries on afterwards. `step_aside_for` does the same for a program of your own that needs the card, such as a chat with one of these models. `company.example.toml` shows how.
 
 ## The hiring exam
 

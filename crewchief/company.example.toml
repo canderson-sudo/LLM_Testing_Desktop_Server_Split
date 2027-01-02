@@ -85,5 +85,6 @@ writes_tests = true      # no tools and no thinking: it answers in seconds, and 
 # start = "/path/to/start-the-big-model.sh"      # stays running until crewchief stops it
 # slot = "card-1"
 # stop_for_games = true      # leaves the card as soon as a game starts, and carries on afterwards
+# step_aside_for = "~/my-chat.pid"      # also leaves while your own program runs whose process id is in this file
 # idle_minutes = 10          # unloaded after this long without work
 # load_seconds = 600

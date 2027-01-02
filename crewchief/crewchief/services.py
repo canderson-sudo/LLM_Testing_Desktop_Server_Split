@@ -1,5 +1,5 @@
 """Starts a model when a job needs it and stops it again. Models that share a card (a slot) take turns on it.
-A game goes first: a model marked stop_for_games leaves the card within seconds, and the question is asked again after the game."""
+The person goes first: a model marked stop_for_games or step_aside_for leaves the card within seconds, and the question is asked again afterwards."""
 import json
 import os
 import shlex
@@ -10,6 +10,7 @@ import threading
 import time
 import urllib.request
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from . import alerts
 from .runner import Result
@@ -21,7 +22,7 @@ class Slot:
     name: str = ""      # the model that is loaded or loading
     proc: subprocess.Popen | None = None
     used: float = 0.0
-    aside: bool = False      # it was stopped for a game, not because it failed
+    aside: bool = False      # it was stopped for the person, not because it failed
 
 
 class Services:
@@ -63,8 +64,8 @@ class Services:
         name, s, why = role.service, self.table[role.service], ""
         try:
             for n in range(self.TRIES):
-                while s.get("stop_for_games") and self.playing() and not self.closed.is_set():
-                    self.waiting[name] = "waiting until your game is closed"
+                while (why := self._first(s)) and not self.closed.is_set():
+                    self.waiting[name] = why
                     self.closed.wait(self.every)
                 if self.closed.is_set():
                     return "crewchief is closing"
@@ -86,11 +87,23 @@ class Services:
                     log.seek(0)
                     why = log.read()[-300:].strip()
                 self._stop(slot)
-                if not (slot.aside or s.get("stop_for_games") and self.playing()):
+                if not (slot.aside or self._first(s)):
                     self.closed.wait(self.PAUSE)
             return f"the model {name} could not be started: {why or 'it took too long to load'}"
         finally:
             self.waiting.pop(name, None)
+
+    def _first(self, s):
+        """What the person is doing with the card that goes before this model, or ''. step_aside_for is a file in which a program of theirs puts its process id while it needs the card."""
+        if s.get("stop_for_games") and self.playing():
+            return "waiting until your game is closed"
+        try:
+            if s.get("step_aside_for") and (pid := int(Path(s["step_aside_for"]).expanduser().read_text())) > 0:
+                os.kill(pid, 0)      # only asks whether it still runs, so a file left behind blocks nothing
+                return "waiting until you are done with the card"
+        except (OSError, ValueError):
+            pass
+        return ""
 
     @staticmethod
     def _answers(s, role):
@@ -120,12 +133,11 @@ class Services:
 
     def _watch(self):
         while not self.closed.wait(self.every):
-            playing = self.playing()
             for slot in self.slots.values():
                 s = self.table.get(slot.name, {})
                 if not slot.proc:
                     continue
-                if playing and s.get("stop_for_games"):
+                if self._first(s):
                     slot.aside = True
                     self._stop(slot)
                 elif time.time() - slot.used > 60 * s.get("idle_minutes", 10) and slot.turn.acquire(blocking=False):      # not while it is answering

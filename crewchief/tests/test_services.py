@@ -1,4 +1,5 @@
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -77,6 +78,33 @@ def test_a_game_takes_the_card_and_the_question_is_asked_again_afterwards(shop):
     time.sleep(0.2)
     assert not out and len(asked) == 1 and s.slots["card"].proc is None
     shop.game = False
+    t.join(9)
+    assert out[0].text == "done" and len(asked) == 2
+
+
+def test_a_program_of_the_person_goes_first_until_it_ends(shop, tmp_path):
+    asked, mine = [], tmp_path / "mine.pid"
+
+    def work(role, *a, **k):
+        asked.append(1)
+        if len(asked) == 1:
+            mine.write_text(str(chat.pid))
+            while s.slots["card"].proc:
+                time.sleep(0.01)
+            return Result(False, "connection lost", 0)
+        return Result(True, "done", 0)
+    chat = subprocess.Popen(["sleep", "60"])
+    s = shop(work, step_aside_for=str(mine))
+    out = []
+    t = threading.Thread(target=lambda: out.append(s(shop.role("big"), "x", None, 9)))
+    t.start()
+    end = time.time() + 5
+    while on(s)["big"] != "waiting until you are done with the card" and time.time() < end:
+        time.sleep(0.01)
+    time.sleep(0.2)
+    assert not out and len(asked) == 1 and s.slots["card"].proc is None
+    chat.kill()      # it ends without cleaning up its file
+    chat.wait()
     t.join(9)
     assert out[0].text == "done" and len(asked) == 2
 
